@@ -572,7 +572,7 @@ function updateFloatingWeekday(){
  // The floating label replaces the row label whenever they would overlap.
  for(const row of boundaries){
   const el=row.querySelector('.hour-day-label');const rect=el.getBoundingClientRect();
-  el.style.visibility=(rect.top<floatTop+labelHeight&&rect.bottom>floatTop)?'hidden':'';
+  el.style.visibility=(el.dataset.date===active.querySelector('.hour-day-label').dataset.date || (rect.top<floatTop+labelHeight&&rect.bottom>floatTop))?'hidden':'';
  }
 }
 window.addEventListener('scroll',updateFloatingWeekday,{passive:true});
