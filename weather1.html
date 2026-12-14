@@ -564,6 +564,8 @@ function updateFloatingWeekday(){
  const nextTop=next?next.getBoundingClientRect().top:Infinity;
  // Push the previous day upward as the 11pm/12am boundary approaches.
  const floatTop=Math.min(anchorTop,nextTop-(rowHeight+labelHeight)/2);
+ // Never let the outgoing weekday enter the sticky icon-heading area.
+ if(floatTop<heading.bottom-4){float.style.display='none';for(const row of boundaries){row.querySelector('.hour-day-label').style.visibility=''}return}
  float.style.display='block';float.style.left=cellRect.left+'px';float.style.width=cellRect.width+'px';
  float.style.top=floatTop+'px';
  float.textContent=weekdayOf(active.querySelector('.hour-day-label').dataset.date);
