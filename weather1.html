@@ -537,7 +537,7 @@ function updateDayLabels(){
  const rows=[...$('hours').querySelectorAll('.row')];let previous='';
  for(const row of rows){const el=row.querySelector('.hour-day-label');if(!el)continue;
   const start=el.dataset.date!==previous;el.textContent=start?weekdayOf(el.dataset.date):'';
-  row.classList.toggle('new-day',start&&!!previous);previous=el.dataset.date;
+  row.classList.toggle('new-day',start&&!!previous);row.classList.toggle('day-boundary-label',start);previous=el.dataset.date;
  }
  updateFloatingWeekday();
 }
@@ -553,7 +553,7 @@ function updateFloatingWeekday(){
  const rowHeight=rows[0].getBoundingClientRect().height;
  const labelHeight=18;
  const anchorTop=heading.bottom+Math.max(0,(rowHeight-labelHeight)/2);
- const boundaries=rows.filter(row=>row.querySelector('.hour-day-label')?.textContent);
+ const boundaries=rows.filter(row=>row.classList.contains('day-boundary-label'));
  if(!boundaries.length||rows[rows.length-1].getBoundingClientRect().bottom<=anchorTop){float.style.display='none';return}
  // Change day only when the next day's first row reaches the sticky position.
  let active=boundaries[0],next=null;
@@ -561,13 +561,28 @@ function updateFloatingWeekday(){
   if(boundaries[i].getBoundingClientRect().top+rowHeight/2<=anchorTop+labelHeight/2){active=boundaries[i];next=boundaries[i+1]||null}
   else{next=boundaries[i];break}
  }
+ // Remove any temporary handoff text left by an earlier scroll position.
+ for(const row of rows){if(row.classList.contains('handoff-11pm')){
+  row.classList.remove('handoff-11pm');const el=row.querySelector('.hour-day-label');el.textContent='';el.style.visibility='';
+ }}
  const nextTop=next?next.getBoundingClientRect().top:Infinity;
- // Push the previous day upward as the 11pm/12am boundary approaches.
- const floatTop=Math.min(anchorTop,nextTop-(rowHeight+labelHeight)/2);
- // Never let the outgoing weekday enter the sticky icon-heading area.
- if(floatTop<heading.bottom-4){float.style.display='none';for(const row of boundaries){row.querySelector('.hour-day-label').style.visibility=''}return}
+ const previousHour=next?next.previousElementSibling:null;
+ const finalHour=previousHour&&previousHour.classList.contains('row')&&
+   previousHour.querySelector('.hour-day-label')?.dataset.date===active.querySelector('.hour-day-label').dataset.date;
+ const endRect=finalHour?previousHour.querySelector('.hour-day-label').getBoundingClientRect():null;
+ const lastHourTop=endRect?endRect.top+(endRect.height-labelHeight)/2:Infinity;
+ // Keep one DOM label throughout the handoff: follow the 11pm cell rather than
+ // swapping between floating and row elements at different vertical positions.
+ const followLastHour=finalHour&&lastHourTop<=anchorTop;
+ const floatTop=followLastHour?lastHourTop:Math.min(anchorTop,nextTop-(rowHeight+labelHeight)/2);
+ const fadeDistance=18;
+ const fade=followLastHour?Math.max(0,Math.min(1,(floatTop-heading.bottom+labelHeight)/fadeDistance)):1;
+ if(floatTop<heading.bottom-labelHeight || fade<=0){
+  float.style.display='none';for(const row of boundaries)row.querySelector('.hour-day-label').style.visibility='';return;
+ }
  float.style.display='block';float.style.left=cellRect.left+'px';float.style.width=cellRect.width+'px';
- float.style.top=floatTop+'px';
+ float.style.top=floatTop+'px';float.style.opacity=String(fade);
+ float.style.background='transparent';float.style.color='#f2f7ff';
  float.textContent=weekdayOf(active.querySelector('.hour-day-label').dataset.date);
  // The floating label replaces the row label whenever they would overlap.
  for(const row of boundaries){
