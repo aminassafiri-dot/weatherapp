@@ -232,7 +232,7 @@ header .location{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:
 </style></head><body><main><header><div class="location-stack"><div class="location" id="place" role="button" tabindex="0" title="Change location" aria-label="Change location">📍 Fawkner, Victoria 3060</div><div id="lastRefreshed" class="last-refreshed" aria-live="polite">Not refreshed yet</div></div><div id="currentWeather" class="current-weather" aria-live="polite">Loading…</div></header><div id="settingsBackdrop" class="settings-backdrop hidden" role="presentation"><div id="settingsPanel" class="settings" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><div class="settings-title"><b id="settingsTitle">Forecast providers</b><button type="button" id="closeSettings" aria-label="Close settings">×</button></div><div class="provider-toggles"><label><input type="checkbox" id="useVisual" checked> Visual Crossing</label><label><input type="checkbox" id="useMet" checked> MET Norway</label><label><input type="checkbox" id="useOpenmeteo" checked> Open-Meteo</label><label><input type="checkbox" id="useWeatherapi"> WeatherAPI.com</label><label><input type="checkbox" id="useTomorrow"> Tomorrow.io</label><label><input type="checkbox" id="useOpenweather"> OpenWeather</label></div><p>Visual Crossing, MET Norway and Open-Meteo need no key. Add keys to include the other three providers in the average.</p><label>WeatherAPI.com key <input id="weatherapiKey" type="password" placeholder="Optional API key"></label><label>Tomorrow.io key <input id="tomorrowKey" type="password" placeholder="Optional API key"></label><label>OpenWeather 3.0 key <input id="openweatherKey" type="password" placeholder="Optional API key"></label><button type="button" id="saveSettings" class="primary">Save & refresh</button><p>Keys are stored only in this browser. Browser access and provider subscriptions may restrict some sources. No missing provider is treated as zero.</p></div></div><div id="locationModal" class="location-modal hidden" role="dialog" aria-modal="true" aria-label="Change location"><div class="location-card"><div class="location-top"><b>Change location</b><button type="button" id="locationClose" aria-label="Close location popup">✕</button></div><b>Location</b><form id="search" autocomplete="off"><div class="citywrap"><input id="city" value="Fawkner 3060" aria-label="Location" placeholder="Suburb or postcode"><div id="suggest" class="suggest hidden"></div></div><button class="primary">Find</button></form><div id="savedLocations" class="saved-locations" aria-label="Recent and favourite locations"></div></div></div><div id="status"></div><section id="hourView" class="panel"><div class="row heading"><span class="hicon" title="Day">📅</span><span class="hicon" title="Time">🕒</span><span></span><span class="hicon" title="Temperature">🌡️</span><span class="rainhead" id="rainHead" role="button" tabindex="0" title="Tap to explain rain icons">🌧️ ⓘ</span><span class="windhead hicon" title="Wind (km/h)">💨</span></div><div id="floatingWeekday" aria-hidden="true"></div><div id="hours"></div></section><div id="rainInfo" class="rainmodal hidden"><div class="rainbox"><b>Rain icons</b><table><thead><tr><th>Icon</th><th>When (first match wins)</th></tr></thead><tbody id="rainRules"></tbody></table><p></p><label id="rainDisplaySetting" class="rainsetting"><span>Show rain details</span><input type="checkbox" id="hideRainDetails"></label><button type="button" id="rainClose" class="primary">Close</button></div></div><section id="dayView" class="hidden"></section><div id="dayDetailModal" class="rainmodal hidden" role="dialog" aria-modal="true" aria-labelledby="dayDetailTitle"><div class="rainbox day-detail-box"><h2 id="dayDetailTitle"></h2><div id="dayDetailBody"></div><button id="dayDetailClose" class="primary" type="button">Close</button></div></div><div id="providers" class="source" aria-live="polite"></div><nav class="bottom-controls" aria-label="Forecast controls"><button id="viewToggle" type="button" title="Switch forecast view">Hourly ⇄</button><button id="settings" type="button" title="Settings">⚙</button></nav></main><script>
 
 
-let coords={latitude:-37.7059,longitude:144.9686,timezone:'Australia/Melbourne'},forecast=null;const $=id=>document.getElementById(id);const fmt=(n,d=1)=>Number.isFinite(Number(n))&&n!==null?Number(n).toFixed(d):'—';const rainAmount=n=>{let v=num(n);return v===null||v<=0?'':v<0.01?'<0.01':v.toFixed(2)};const num=n=>n===null||n===undefined||!Number.isFinite(Number(n))?null:Number(n);const icon=(c,night=false)=>{let kind=c==null?'unknown':c===0?'clear':c<=2?'partly':c===3?'cloud':c<=48?'fog':c<=57?'drizzle':c<=67?'rain':c<=77?'snow':c<=82?'showers':c<=86?'snow':'storm';let sky=night?'<path d="M13 2a8 8 0 1 0 9 12A8 8 0 0 1 13 2" fill="#f7e7a2"/>':'<circle cx="11" cy="10" r="5" fill="#ffcb51"/><path d="M11 1v3M11 16v3M2 10h3M17 10h3M4 3l2 2M16 15l2 2M18 3l-2 2M6 15l-2 2" stroke="#ffcb51" stroke-width="1.7" stroke-linecap="round"/>';let cloud='<path d="M8 20h16a6 6 0 0 0 .2-12A9 9 0 0 0 7 9a5.5 5.5 0 0 0 1 11Z" fill="#c7d4e4" stroke="#8da2bb" stroke-width="1"/>';let drops=n=>Array.from({length:n},(_,i)=>`<path d="M${9+i*7} 23l-2 5" stroke="#58baff" stroke-width="2.6" stroke-linecap="round"/>`).join('');let detail=kind==='drizzle'?drops(1):kind==='rain'?drops(2):kind==='showers'?drops(3):kind==='storm'?drops(2)+'<path d="M20 20l-5 8h5l-3 5" stroke="#ffd04d" stroke-width="2" fill="none"/>':kind==='snow'?'<text x="11" y="30" font-size="11" fill="#b8e9ff">✳</text>':kind==='fog'?'<path d="M5 24h24M9 28h19" stroke="#a8b6c9" stroke-width="2"/>':'';let cloudy=kind!=='clear';return `<svg viewBox="0 0 36 36" width="23" height="23" aria-label="${kind}${night?' at night':''}" role="img" style="vertical-align:middle;overflow:visible">${sky}${cloudy?`<g transform="translate(3 2) scale(.87)">${cloud}${detail}</g>`:''}${kind==='unknown'?'?':''}</svg>`};const compass=d=>['N','NE','E','SE','S','SW','W','NW'][Math.round(d/45)%8];const tempColor=t=>{if(t==null)return '#cbd5e1';const stops=[[0,'#79baf0'],[10,'#a6c9da'],[16,'#d5d5d2'],[22,'#ffb65a'],[27,'#ff8245'],[32,'#ed3b31'],[40,'#ff1717']];let i=1;while(i<stops.length&&t>stops[i][0])i++;if(i===stops.length)return stops[stops.length-1][1];const [lo,hi]=[stops[i-1],stops[i]],f=Math.max(0,Math.min(1,(t-lo[0])/(hi[0]-lo[0])));const rgb=h=>[1,3,5].map(n=>parseInt(h.slice(n,n+2),16));let x=rgb(lo[1]),y=rgb(hi[1]);return `rgb(${x.map((v,k)=>Math.round(v+(y[k]-v)*f)).join(',')})`};const time12=t=>{let h=Number(t.slice(11,13));return `${h%12||12}${h<12?'am':'pm'}`};const dayName=s=>new Date(s+'T12:00:00Z').toLocaleDateString('en-AU',{weekday:'short',timeZone:'UTC'});const footerDaily='Daily forecasts combine multiple weather sources. Days further into the future have fewer contributing sources.';const footerHourly='Hourly forecasts combine data from multiple weather sources. When both WeatherAPI and Tomorrow.io are available, their forecasts are averaged; otherwise, all available sources are used.';function updateForecastFooter(){const isDay=!$('dayView').classList.contains('hidden');$('providers').textContent=isDay?footerDaily:footerHourly;}function setTab(t){localStorage.setItem('ensemble_view',t);$('hourView').classList.toggle('hidden',t!=='hour');$('dayView').classList.toggle('hidden',t!=='day');$('viewToggle').textContent=t==='hour'?'Hourly ⇄':'Daily ⇄';$('viewToggle').setAttribute('aria-label','Current view '+(t==='hour'?'Hourly':'Daily')+'. Tap to switch');localStorage.setItem('ensemble_view',t);updateForecastFooter();if(t==='hour')requestAnimationFrame(updateFloatingWeekday);else updateFloatingWeekday()} const rules=[[5,1,70,'≥70% and ≥1.0 mm'],[4,0.5,55,'≥55% and ≥0.5 mm'],[3,0.3,40,'≥40% and ≥0.3 mm'],[2,0.2,25,'≥25% and ≥0.2 mm'],[1,0.1,10,'≥10% or ≥0.1 mm'],[1,0.01,0,'Rain below 0.1 mm and probability below 10% (faded grey)'],[0,0,0,'No rain (0 mm)']];
+let coords={latitude:-37.7059,longitude:144.9686,timezone:'Australia/Melbourne'},forecast=null,viewSwipeInProgress=false;const $=id=>document.getElementById(id);const fmt=(n,d=1)=>Number.isFinite(Number(n))&&n!==null?Number(n).toFixed(d):'—';const rainAmount=n=>{let v=num(n);return v===null||v<=0?'':v<0.01?'<0.01':v.toFixed(2)};const num=n=>n===null||n===undefined||!Number.isFinite(Number(n))?null:Number(n);const icon=(c,night=false)=>{let kind=c==null?'unknown':c===0?'clear':c<=2?'partly':c===3?'cloud':c<=48?'fog':c<=57?'drizzle':c<=67?'rain':c<=77?'snow':c<=82?'showers':c<=86?'snow':'storm';let sky=night?'<path d="M13 2a8 8 0 1 0 9 12A8 8 0 0 1 13 2" fill="#f7e7a2"/>':'<circle cx="11" cy="10" r="5" fill="#ffcb51"/><path d="M11 1v3M11 16v3M2 10h3M17 10h3M4 3l2 2M16 15l2 2M18 3l-2 2M6 15l-2 2" stroke="#ffcb51" stroke-width="1.7" stroke-linecap="round"/>';let cloud='<path d="M8 20h16a6 6 0 0 0 .2-12A9 9 0 0 0 7 9a5.5 5.5 0 0 0 1 11Z" fill="#c7d4e4" stroke="#8da2bb" stroke-width="1"/>';let drops=n=>Array.from({length:n},(_,i)=>`<path d="M${9+i*7} 23l-2 5" stroke="#58baff" stroke-width="2.6" stroke-linecap="round"/>`).join('');let detail=kind==='drizzle'?drops(1):kind==='rain'?drops(2):kind==='showers'?drops(3):kind==='storm'?drops(2)+'<path d="M20 20l-5 8h5l-3 5" stroke="#ffd04d" stroke-width="2" fill="none"/>':kind==='snow'?'<text x="11" y="30" font-size="11" fill="#b8e9ff">✳</text>':kind==='fog'?'<path d="M5 24h24M9 28h19" stroke="#a8b6c9" stroke-width="2"/>':'';let cloudy=kind!=='clear';return `<svg viewBox="0 0 36 36" width="23" height="23" aria-label="${kind}${night?' at night':''}" role="img" style="vertical-align:middle;overflow:visible">${sky}${cloudy?`<g transform="translate(3 2) scale(.87)">${cloud}${detail}</g>`:''}${kind==='unknown'?'?':''}</svg>`};const compass=d=>['N','NE','E','SE','S','SW','W','NW'][Math.round(d/45)%8];const tempColor=t=>{if(t==null)return '#cbd5e1';const stops=[[0,'#79baf0'],[10,'#a6c9da'],[16,'#d5d5d2'],[22,'#ffb65a'],[27,'#ff8245'],[32,'#ed3b31'],[40,'#ff1717']];let i=1;while(i<stops.length&&t>stops[i][0])i++;if(i===stops.length)return stops[stops.length-1][1];const [lo,hi]=[stops[i-1],stops[i]],f=Math.max(0,Math.min(1,(t-lo[0])/(hi[0]-lo[0])));const rgb=h=>[1,3,5].map(n=>parseInt(h.slice(n,n+2),16));let x=rgb(lo[1]),y=rgb(hi[1]);return `rgb(${x.map((v,k)=>Math.round(v+(y[k]-v)*f)).join(',')})`};const time12=t=>{let h=Number(t.slice(11,13));return `${h%12||12}${h<12?'am':'pm'}`};const dayName=s=>new Date(s+'T12:00:00Z').toLocaleDateString('en-AU',{weekday:'short',timeZone:'UTC'});const footerDaily='Daily forecasts combine multiple weather sources. Days further into the future have fewer contributing sources.';const footerHourly='Hourly forecasts combine data from multiple weather sources. When both WeatherAPI and Tomorrow.io are available, their forecasts are averaged; otherwise, all available sources are used.';function updateForecastFooter(){const isDay=!$('dayView').classList.contains('hidden');$('providers').textContent=isDay?footerDaily:footerHourly;}function setTab(t){localStorage.setItem('ensemble_view',t);$('hourView').classList.toggle('hidden',t!=='hour');$('dayView').classList.toggle('hidden',t!=='day');$('viewToggle').textContent=t==='hour'?'Hourly ⇄':'Daily ⇄';$('viewToggle').setAttribute('aria-label','Current view '+(t==='hour'?'Hourly':'Daily')+'. Tap to switch');localStorage.setItem('ensemble_view',t);updateForecastFooter();if(t==='hour')requestAnimationFrame(updateFloatingWeekday);else updateFloatingWeekday()} const rules=[[5,1,70,'≥70% and ≥1.0 mm'],[4,0.5,55,'≥55% and ≥0.5 mm'],[3,0.3,40,'≥40% and ≥0.3 mm'],[2,0.2,25,'≥25% and ≥0.2 mm'],[1,0.1,10,'≥10% or ≥0.1 mm'],[1,0.01,0,'Rain below 0.1 mm and probability below 10% (faded grey)'],[0,0,0,'No rain (0 mm)']];
 const openRain=()=>{$('rainDisplaySetting').classList.remove('hidden');$('hideRainDetails').checked=!hideRainDetails();$('rainInfo').querySelector('b').textContent='Rain icons';$('rainInfo').querySelector('table').classList.remove('hidden');$('rainInfo').querySelector('p').textContent='';$('rainRules').innerHTML=rules.map(r=>`<tr><td>${r[0]?rainDrops(r[2],r[1]):'—'}</td><td>${r[3]}</td></tr>`).join('');$('rainInfo').classList.remove('hidden')};
 $('rainHead').onclick=openRain;$('rainHead').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openRain()}};
 $('rainClose').onclick=()=>$('rainInfo').classList.add('hidden');$('rainInfo').onclick=e=>{if(e.target.id==='rainInfo')$('rainInfo').classList.add('hidden')};
@@ -245,16 +245,26 @@ $('viewToggle').onclick=()=>setTab($('dayView').classList.contains('hidden')?'da
     badge.setAttribute('aria-hidden','true');
     badge.innerHTML='<span class="swipe-arrow"></span><span class="swipe-label"></span>';
     area.appendChild(badge);
-    let start=null,dragging=false;
+    let start=null,dragging=false,weekdayOpacity=1,swipeResetTimer;
     const activeView=()=> $('dayView').classList.contains('hidden')?$('hourView'):$('dayView');
     const blocked=()=>['locationModal','rainInfo','dayDetailModal','settingsBackdrop'].some(id=>!$(id).classList.contains('hidden'));
-    function clear(){
+    function clear(restoreLabel=true){
       const view=activeView();
+      const floatingWeekday=$('floatingWeekday');
       view.style.transition='transform .18s ease, opacity .18s ease';
       view.style.transform='';view.style.opacity='';
+      floatingWeekday.style.transition='transform .18s ease, opacity .18s ease';
+      floatingWeekday.style.transform='';
+      floatingWeekday.style.opacity=String(weekdayOpacity);
       badge.classList.remove('visible','ready');
-      setTimeout(()=>{view.style.transition='';},190);
-      start=null;dragging=false;
+      clearTimeout(swipeResetTimer);
+      swipeResetTimer=setTimeout(()=>{
+        view.style.transition='';floatingWeekday.style.transition='';
+        viewSwipeInProgress=false;
+        if(restoreLabel&&!$('hourView').classList.contains('hidden'))updateFloatingWeekday();
+      },190);
+      if(!restoreLabel)viewSwipeInProgress=false;
+      start=null;dragging=false;weekdayOpacity=1;
     }
     area.addEventListener('touchstart',e=>{
       if(e.touches.length!==1||blocked()||e.target.closest('button,input,select,textarea,a,[role="dialog"],.settings,[data-rain]')){start=null;return;}
@@ -266,15 +276,25 @@ $('viewToggle').onclick=()=>setTab($('dayView').classList.contains('hidden')?'da
       if(!dragging){
         if(Math.abs(dy)>Math.abs(dx)&&Math.abs(dy)>10){start=null;return;}
         if(Math.abs(dx)<12||Math.abs(dx)<Math.abs(dy)*1.3)return;
+        clearTimeout(swipeResetTimer);
         dragging=true;
+        viewSwipeInProgress=true;
+        const opacity=Number.parseFloat(getComputedStyle($('floatingWeekday')).opacity);
+        weekdayOpacity=Number.isFinite(opacity)?opacity:1;
       }
       const distance=Math.min(90,Math.abs(dx)*.42);
       const target=$('dayView').classList.contains('hidden')?'Daily':'Hourly';
       const ready=Math.abs(dx)>=65;
       const view=activeView();
+      const transform=`translateX(${Math.sign(dx)*distance}px)`;
+      const opacity=1-Math.min(.22,Math.abs(dx)/450);
       view.style.transition='none';
-      view.style.transform=`translateX(${Math.sign(dx)*distance}px)`;
-      view.style.opacity=String(1-Math.min(.22,Math.abs(dx)/450));
+      view.style.transform=transform;
+      view.style.opacity=String(opacity);
+      const floatingWeekday=$('floatingWeekday');
+      floatingWeekday.style.transition='none';
+      floatingWeekday.style.transform=transform;
+      floatingWeekday.style.opacity=String(weekdayOpacity*opacity);
       badge.querySelector('.swipe-arrow').textContent=dx>0?'→':'←';
       badge.querySelector('.swipe-label').textContent=(ready?'Release for ':'Swipe for ')+target;
       badge.classList.add('visible');badge.classList.toggle('ready',ready);
@@ -285,7 +305,7 @@ $('viewToggle').onclick=()=>setTab($('dayView').classList.contains('hidden')?'da
       if(!start)return;
       const t=e.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;
       const toggle=dragging&&Math.abs(dx)>=65&&Math.abs(dx)>Math.abs(dy)*1.3&&!blocked();
-      clear();
+      clear(!toggle);
       if(toggle)setTab($('dayView').classList.contains('hidden')?'day':'hour');
     },{passive:true});
     area.addEventListener('touchcancel',()=>{if(start)clear();},{passive:true});
@@ -544,11 +564,12 @@ function updateDayLabels(){
 }
 function hideFloatingWeekday(){
  const float=$('floatingWeekday');
- float.style.display='none';float.style.opacity='';float.style.clipPath='';
+ float.style.display='none';float.style.opacity='';float.style.clipPath='';float.style.transform='';float.style.transition='';
  for(const label of $('hours').querySelectorAll('.hour-day-label'))label.style.visibility='';
 }
 function updateFloatingWeekday(){
  const float=$('floatingWeekday');
+ if(viewSwipeInProgress)return;
  if($('status').textContent.trim()||!$('dayView').classList.contains('hidden')){hideFloatingWeekday();return}
  if(float.parentElement!==document.body)document.body.appendChild(float);
  const rows=[...$('hours').querySelectorAll('.row')];
@@ -562,18 +583,34 @@ function updateFloatingWeekday(){
  const boundaries=rows.filter(row=>row.classList.contains('day-boundary-label'));
  if(!boundaries.length){hideFloatingWeekday();return}
  // Change day only when the next day's first row reaches the sticky position.
- let active=boundaries[0];
+ let active=boundaries[0],next=null;
  for(let i=0;i<boundaries.length;i++){
-  if(boundaries[i].getBoundingClientRect().top+rowHeight/2<=anchorTop+labelHeight/2)active=boundaries[i];
-  else break;
+  if(boundaries[i].getBoundingClientRect().top+rowHeight/2<=anchorTop+labelHeight/2){active=boundaries[i];next=boundaries[i+1]||null}
+  else{next=boundaries[i];break}
  }
  // Remove any temporary handoff text left by an earlier scroll position.
  for(const row of rows){if(row.classList.contains('handoff-11pm')){
   row.classList.remove('handoff-11pm');const el=row.querySelector('.hour-day-label');el.textContent='';el.style.visibility='';
  }}
- const floatTop=anchorTop;
+ const nextTop=next?next.getBoundingClientRect().top:Infinity;
+ const previousHour=next?next.previousElementSibling:null;
+ const finalHour=previousHour&&previousHour.classList.contains('row')&&
+   previousHour.querySelector('.hour-day-label')?.dataset.date===active.querySelector('.hour-day-label').dataset.date;
+ const endRect=finalHour?previousHour.querySelector('.hour-day-label').getBoundingClientRect():null;
+ const lastHourTop=endRect?endRect.top+(endRect.height-labelHeight)/2:Infinity;
+ // Keep one DOM label throughout the handoff: follow the 11pm cell rather than
+ // swapping between floating and row elements at different vertical positions.
+ const followLastHour=finalHour&&lastHourTop<=anchorTop;
+ const floatTop=followLastHour?lastHourTop:Math.min(anchorTop,nextTop-(rowHeight+labelHeight)/2);
+ const fadeDistance=18;
+ const fade=followLastHour?Math.max(0,Math.min(1,(floatTop-heading.bottom+labelHeight)/fadeDistance)):1;
+ if(floatTop<heading.bottom-labelHeight || fade<=0){
+  hideFloatingWeekday();return;
+ }
  float.style.display='block';float.style.left=cellRect.left+'px';float.style.width=cellRect.width+'px';
- float.style.top=floatTop+'px';float.style.opacity='1';float.style.clipPath='none';
+ float.style.top=floatTop+'px';float.style.opacity=String(fade);
+ // Clip the portion inside the heading, regardless of stacking context or transparency.
+ float.style.clipPath='inset('+Math.max(0,Math.min(labelHeight,heading.bottom-floatTop))+'px 0 0 0)';
  float.style.background='transparent';float.style.color='#f2f7ff';
  float.textContent=weekdayOf(active.querySelector('.hour-day-label').dataset.date);
  // The floating label replaces the row label whenever they would overlap.
@@ -604,6 +641,6 @@ setTab(localStorage.getItem('ensemble_view')==='day'?'day':'hour');
 load();
 const settingsVersion=document.createElement('footer');
 settingsVersion.className='settings-version';
-settingsVersion.textContent='Version 1.0.0';
+settingsVersion.textContent='Version 1.0.1';
 $('settingsPanel').append(settingsVersion);
 </script><script>if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(console.warn)); }</script></body></html>
